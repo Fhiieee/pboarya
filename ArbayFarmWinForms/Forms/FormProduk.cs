@@ -111,7 +111,7 @@ namespace ArbayFarmWinForms.Forms
                 _daftarProduk.AddRange(_produkService.GetAll());
                 TerapkanFilter();
                 PerbaruiRingkasan();
-                TampilkanStatus("Katalog produk berhasil dimuat", "Data tersimpan di database lokal.");
+                TampilkanStatus("Katalog produk berhasil dimuat", "Data tersimpan di PostgreSQL.");
             }
             catch (Exception ex)
             {

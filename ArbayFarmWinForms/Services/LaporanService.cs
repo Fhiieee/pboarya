@@ -1,6 +1,6 @@
 ﻿
 using System.Data;
-using Microsoft.Data.Sqlite;
+using Npgsql;
 
 namespace ArbayFarmWinForms.Services
 {
@@ -29,11 +29,11 @@ namespace ArbayFarmWinForms.Services
                     AND t.tanggal < @tanggal_berikutnya
                     ORDER BY t.tanggal DESC";
 
-                using (var cmd = new SqliteCommand(query, conn))
+                using (var cmd = new NpgsqlCommand(query, conn))
                 {
-                    cmd.Parameters.AddWithValue("@tanggal", tanggal.Date);
+                    cmd.Parameters.AddWithValue("@tanggal", DateTime.SpecifyKind(tanggal.Date, DateTimeKind.Unspecified));
                     cmd.Parameters.AddWithValue(
-                        "@tanggal_berikutnya", tanggal.Date.AddDays(1));
+                        "@tanggal_berikutnya", DateTime.SpecifyKind(tanggal.Date.AddDays(1), DateTimeKind.Unspecified));
 
                     using (var reader = cmd.ExecuteReader())
                     {
@@ -55,7 +55,7 @@ namespace ArbayFarmWinForms.Services
             DataTable data = new DataTable();
             using var conn = DatabaseHelper.GetConnection();
             conn.Open();
-            using var cmd = new SqliteCommand(@"
+            using var cmd = new NpgsqlCommand(@"
                 SELECT t.id AS nomor_transaksi, t.tanggal, p.nama AS pelanggan,
                        u.nama AS kasir, t.total
                 FROM transaksi t
@@ -63,8 +63,8 @@ namespace ArbayFarmWinForms.Services
                 JOIN pengguna u ON t.pengguna_id = u.id
                 WHERE t.tanggal >= @awal AND t.tanggal < @akhir
                 ORDER BY t.tanggal DESC", conn);
-            cmd.Parameters.AddWithValue("@awal", tanggalAwal.Date);
-            cmd.Parameters.AddWithValue("@akhir", tanggalAkhir.Date.AddDays(1));
+            cmd.Parameters.AddWithValue("@awal", DateTime.SpecifyKind(tanggalAwal.Date, DateTimeKind.Unspecified));
+            cmd.Parameters.AddWithValue("@akhir", DateTime.SpecifyKind(tanggalAkhir.Date.AddDays(1), DateTimeKind.Unspecified));
             using var reader = cmd.ExecuteReader();
             data.Load(reader);
             return data;
@@ -75,7 +75,7 @@ namespace ArbayFarmWinForms.Services
             DataTable data = new DataTable();
             using var conn = DatabaseHelper.GetConnection();
             conn.Open();
-            using var cmd = new SqliteCommand(@"
+            using var cmd = new NpgsqlCommand(@"
                 SELECT COALESCE(NULLIF(d.nama_produk, ''), p.nama) AS produk,
                        d.jumlah, d.satuan, d.harga_satuan, d.subtotal
                 FROM detail_transaksi d
@@ -114,11 +114,11 @@ namespace ArbayFarmWinForms.Services
                     AND t.tanggal < @awal_bulan_berikutnya
                     ORDER BY t.tanggal DESC";
 
-                using (var cmd = new SqliteCommand(query, conn))
+                using (var cmd = new NpgsqlCommand(query, conn))
                 {
-                    cmd.Parameters.AddWithValue("@awal_bulan", awalBulan);
+                    cmd.Parameters.AddWithValue("@awal_bulan", DateTime.SpecifyKind(awalBulan, DateTimeKind.Unspecified));
                     cmd.Parameters.AddWithValue(
-                        "@awal_bulan_berikutnya", awalBulanBerikutnya);
+                        "@awal_bulan_berikutnya", DateTime.SpecifyKind(awalBulanBerikutnya, DateTimeKind.Unspecified));
 
                     using (var reader = cmd.ExecuteReader())
                     {

@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.Sqlite;
+﻿using Npgsql;
 using ArbayFarmWinForms.Models;
 
 namespace ArbayFarmWinForms.Services
@@ -15,7 +15,7 @@ namespace ArbayFarmWinForms.Services
             string storedPassword;
             string name;
             string role;
-            using (var cmd = new SqliteCommand("SELECT id, username, password, nama, peran FROM pengguna WHERE username = @username", conn))
+            using (var cmd = new NpgsqlCommand("SELECT id, username, password, nama, peran FROM pengguna WHERE username = @username", conn))
             {
                 cmd.Parameters.AddWithValue("@username", username);
                 using var reader = cmd.ExecuteReader();
@@ -31,7 +31,7 @@ namespace ArbayFarmWinForms.Services
             if (!PasswordHasher.Verify(password, storedPassword, out var needsUpgrade)) return null;
             if (needsUpgrade)
             {
-                using var update = new SqliteCommand("UPDATE pengguna SET password = @password WHERE id = @id", conn);
+                using var update = new NpgsqlCommand("UPDATE pengguna SET password = @password WHERE id = @id", conn);
                 update.Parameters.AddWithValue("@password", PasswordHasher.Hash(password));
                 update.Parameters.AddWithValue("@id", userId);
                 update.ExecuteNonQuery();

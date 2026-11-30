@@ -81,7 +81,7 @@ namespace ArbayFarmWinForms.Forms
                 TerapkanFilterPelanggan();
                 _grid.ClearSelection();
                 _selectedId = 0;
-                _status.Text = $"{_allCustomers.Count} pelanggan dimuat dari database lokal.";
+                _status.Text = $"{_allCustomers.Count} pelanggan dimuat dari PostgreSQL.";
             }
             catch (Exception ex) { TampilkanError("Gagal memuat pelanggan", ex); }
         }

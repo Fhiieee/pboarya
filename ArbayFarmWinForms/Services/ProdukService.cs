@@ -1,5 +1,5 @@
 ﻿
-using Microsoft.Data.Sqlite;
+using Npgsql;
 using ArbayFarmWinForms.Models;
 
 namespace ArbayFarmWinForms.Services
@@ -17,7 +17,7 @@ namespace ArbayFarmWinForms.Services
 
                 string query = "SELECT * FROM produk ORDER BY id";
 
-                using (var cmd = new SqliteCommand(query, conn))
+                using (var cmd = new NpgsqlCommand(query, conn))
                 using (var reader = cmd.ExecuteReader())
                 {
                     while (reader.Read())
@@ -49,7 +49,7 @@ namespace ArbayFarmWinForms.Services
                 string query = @"INSERT INTO produk (nama, harga, stok, satuan)
                                  VALUES (@nama, @harga, @stok, @satuan)";
 
-                using (var cmd = new SqliteCommand(query, conn))
+                using (var cmd = new NpgsqlCommand(query, conn))
                 {
                     cmd.Parameters.AddWithValue("@nama", produk.Nama);
                     cmd.Parameters.AddWithValue("@harga", produk.Harga);
@@ -75,7 +75,7 @@ namespace ArbayFarmWinForms.Services
                                      satuan = @satuan
                                  WHERE id = @id";
 
-                using (var cmd = new SqliteCommand(query, conn))
+                using (var cmd = new NpgsqlCommand(query, conn))
                 {
                     cmd.Parameters.AddWithValue("@id", produk.Id);
                     cmd.Parameters.AddWithValue("@nama", produk.Nama);
@@ -97,7 +97,7 @@ namespace ArbayFarmWinForms.Services
 
                 string query = "DELETE FROM produk WHERE id = @id";
 
-                using (var cmd = new SqliteCommand(query, conn))
+                using (var cmd = new NpgsqlCommand(query, conn))
                 {
                     cmd.Parameters.AddWithValue("@id", id);
                     cmd.ExecuteNonQuery();

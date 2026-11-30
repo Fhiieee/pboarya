@@ -74,7 +74,7 @@ namespace ArbayFarmWinForms.Forms
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Gagal membuka database lokal", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(ex.Message, "Gagal terhubung ke database PostgreSQL", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 

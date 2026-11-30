@@ -1,5 +1,5 @@
 ﻿
-using Microsoft.Data.Sqlite;
+using Npgsql;
 using ArbayFarmWinForms.Models;
 
 namespace ArbayFarmWinForms.Services
@@ -44,10 +44,10 @@ namespace ArbayFarmWinForms.Services
 
                         int transaksiId;
 
-                        using (var cmd = new SqliteCommand(
-                            queryTransaksi, conn, (SqliteTransaction)transaction))
+                        using (var cmd = new NpgsqlCommand(
+                            queryTransaksi, conn, (NpgsqlTransaction)transaction))
                         {
-                            cmd.Parameters.AddWithValue("@tanggal", DateTime.Now);
+                            cmd.Parameters.AddWithValue("@tanggal", DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified));
 
                             cmd.Parameters.AddWithValue(
                                 "@pelanggan_id",
@@ -72,8 +72,8 @@ namespace ArbayFarmWinForms.Services
                                 WHERE id = @produk_id
                                 AND stok >= @jumlah";
 
-                            using (var cmd = new SqliteCommand(
-                                queryStok, conn, (SqliteTransaction)transaction))
+                            using (var cmd = new NpgsqlCommand(
+                                queryStok, conn, (NpgsqlTransaction)transaction))
                             {
                                 cmd.Parameters.AddWithValue(
                                     "@jumlah", detail.Jumlah);
@@ -98,8 +98,8 @@ namespace ArbayFarmWinForms.Services
                                 (@transaksi_id, @produk_id, @nama_produk, @jumlah,
                                  @harga_satuan, @subtotal, @satuan)";
 
-                            using (var cmd = new SqliteCommand(
-                                queryDetail, conn, (SqliteTransaction)transaction))
+                            using (var cmd = new NpgsqlCommand(
+                                queryDetail, conn, (NpgsqlTransaction)transaction))
                             {
                                 cmd.Parameters.AddWithValue(
                                     "@transaksi_id", transaksiId);

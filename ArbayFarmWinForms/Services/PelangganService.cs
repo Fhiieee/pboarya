@@ -1,5 +1,5 @@
 ﻿
-using Microsoft.Data.Sqlite;
+using Npgsql;
 using ArbayFarmWinForms.Models;
 
 namespace ArbayFarmWinForms.Services
@@ -17,7 +17,7 @@ namespace ArbayFarmWinForms.Services
 
                 string query = "SELECT * FROM pelanggan ORDER BY id";
 
-                using (var cmd = new SqliteCommand(query, conn))
+                using (var cmd = new NpgsqlCommand(query, conn))
                 using (var reader = cmd.ExecuteReader())
                 {
                     while (reader.Read())
@@ -52,7 +52,7 @@ namespace ArbayFarmWinForms.Services
                 string query = @"INSERT INTO pelanggan (nama, telepon, alamat)
                                  VALUES (@nama, @telepon, @alamat)";
 
-                using (var cmd = new SqliteCommand(query, conn))
+                using (var cmd = new NpgsqlCommand(query, conn))
                 {
                     cmd.Parameters.AddWithValue("@nama", pelanggan.Nama);
                     cmd.Parameters.AddWithValue("@telepon", pelanggan.Telepon);
@@ -76,7 +76,7 @@ namespace ArbayFarmWinForms.Services
                                      alamat = @alamat
                                  WHERE id = @id";
 
-                using (var cmd = new SqliteCommand(query, conn))
+                using (var cmd = new NpgsqlCommand(query, conn))
                 {
                     cmd.Parameters.AddWithValue("@id", pelanggan.Id);
                     cmd.Parameters.AddWithValue("@nama", pelanggan.Nama);
@@ -97,7 +97,7 @@ namespace ArbayFarmWinForms.Services
 
                 string query = "DELETE FROM pelanggan WHERE id = @id";
 
-                using (var cmd = new SqliteCommand(query, conn))
+                using (var cmd = new NpgsqlCommand(query, conn))
                 {
                     cmd.Parameters.AddWithValue("@id", id);
                     cmd.ExecuteNonQuery();

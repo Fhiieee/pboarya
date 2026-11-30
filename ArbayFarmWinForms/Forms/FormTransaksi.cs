@@ -28,6 +28,48 @@ namespace ArbayFarmWinForms.Forms
             _pelanggan = transactionCustomer;
             _jumlah = transactionQuantity;
             _grid = transactionGrid;
+            _grid.Columns.Clear();
+            transactionProductColumn = new DataGridViewTextBoxColumn
+            {
+                DataPropertyName = nameof(DetailTransaksi.NamaProduk),
+                HeaderText = "PRODUK",
+                Name = nameof(DetailTransaksi.NamaProduk)
+            };
+            transactionQuantityColumn = new DataGridViewTextBoxColumn
+            {
+                DataPropertyName = nameof(DetailTransaksi.Jumlah),
+                HeaderText = "JUMLAH",
+                Name = nameof(DetailTransaksi.Jumlah)
+            };
+            transactionUnitColumn = new DataGridViewTextBoxColumn
+            {
+                DataPropertyName = nameof(DetailTransaksi.Satuan),
+                HeaderText = "SATUAN",
+                Name = nameof(DetailTransaksi.Satuan)
+            };
+            transactionUnitPriceColumn = new DataGridViewTextBoxColumn
+            {
+                DataPropertyName = nameof(DetailTransaksi.HargaSatuan),
+                HeaderText = "HARGA SATUAN",
+                Name = nameof(DetailTransaksi.HargaSatuan),
+                DefaultCellStyle = new DataGridViewCellStyle { Format = "'Rp' #,##0" }
+            };
+            transactionSubtotalColumn = new DataGridViewTextBoxColumn
+            {
+                DataPropertyName = "Subtotal",
+                HeaderText = "SUBTOTAL",
+                Name = "Subtotal",
+                DefaultCellStyle = new DataGridViewCellStyle { Format = "'Rp' #,##0" }
+            };
+            _grid.AutoGenerateColumns = false;
+            _grid.Columns.AddRange(new DataGridViewColumn[]
+            {
+                transactionProductColumn,
+                transactionQuantityColumn,
+                transactionUnitColumn,
+                transactionUnitPriceColumn,
+                transactionSubtotalColumn
+            });
             _total = transactionTotal;
             _status = transactionStatus;
             ApplyTransactionTheme();
@@ -113,13 +155,6 @@ namespace ArbayFarmWinForms.Forms
         {
             _grid.DataSource = null;
             _grid.DataSource = _keranjang.Select(d => new { d.NamaProduk, d.Jumlah, d.Satuan, d.HargaSatuan, Subtotal = d.Jumlah * d.HargaSatuan }).ToList();
-            transactionProductColumn.HeaderText = "PRODUK";
-            transactionQuantityColumn.HeaderText = "JUMLAH";
-            transactionUnitColumn.HeaderText = "SATUAN";
-            transactionUnitPriceColumn.HeaderText = "HARGA SATUAN";
-            transactionUnitPriceColumn.DefaultCellStyle.Format = "'Rp' #,##0";
-            transactionSubtotalColumn.HeaderText = "SUBTOTAL";
-            transactionSubtotalColumn.DefaultCellStyle.Format = "'Rp' #,##0";
             _total.Text = $"TOTAL  Rp {_keranjang.Sum(d => d.Jumlah * d.HargaSatuan):N0}";
             PerbaruiKembalian();
         }

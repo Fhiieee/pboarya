@@ -189,7 +189,7 @@
             lblStatus.Name = "lblStatus";
             lblStatus.Size = new Size(1264, 43);
             lblStatus.TabIndex = 1;
-            lblStatus.Text = "●  Server lokal terhubung     ·     Database lokal siap";
+            lblStatus.Text = "Arbay Farm POS     ·     Database PostgreSQL";
             lblStatus.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // FormLogin

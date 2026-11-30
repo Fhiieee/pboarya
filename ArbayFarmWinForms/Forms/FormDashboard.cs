@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel;
 using ArbayFarmWinForms.Models;
-using Microsoft.Data.Sqlite;
+using Npgsql;
 
 namespace ArbayFarmWinForms.Forms
 {
@@ -82,13 +82,19 @@ namespace ArbayFarmWinForms.Forms
             {
                 using var conn = DatabaseHelper.GetConnection();
                 conn.Open();
-                using var omzetCommand = new SqliteCommand("SELECT COALESCE(SUM(total), 0) FROM transaksi WHERE date(tanggal) = date('now','localtime')", conn);
+                var hariIni = DateTime.SpecifyKind(DateTime.Today, DateTimeKind.Unspecified);
+                var besok = hariIni.AddDays(1);
+                using var omzetCommand = new NpgsqlCommand("SELECT COALESCE(SUM(total), 0) FROM transaksi WHERE tanggal >= @awal AND tanggal < @akhir", conn);
+                omzetCommand.Parameters.AddWithValue("@awal", hariIni);
+                omzetCommand.Parameters.AddWithValue("@akhir", besok);
                 _omzet.Text = $"Rp {Convert.ToDecimal(omzetCommand.ExecuteScalar()):N0}";
-                using var transaksiCommand = new SqliteCommand("SELECT COUNT(*) FROM transaksi WHERE date(tanggal) = date('now','localtime')", conn);
+                using var transaksiCommand = new NpgsqlCommand("SELECT COUNT(*) FROM transaksi WHERE tanggal >= @awal AND tanggal < @akhir", conn);
+                transaksiCommand.Parameters.AddWithValue("@awal", hariIni);
+                transaksiCommand.Parameters.AddWithValue("@akhir", besok);
                 _transaksi.Text = $"{Convert.ToInt32(transaksiCommand.ExecuteScalar())} transaksi";
-                using var stokCommand = new SqliteCommand("SELECT COALESCE(SUM(stok), 0) FROM produk", conn);
+                using var stokCommand = new NpgsqlCommand("SELECT COALESCE(SUM(stok), 0) FROM produk", conn);
                 _stok.Text = $"{Convert.ToInt32(stokCommand.ExecuteScalar()):N0} unit";
-                using var gridCommand = new SqliteCommand("SELECT nama, harga, stok, satuan, CASE WHEN stok < 50 THEN 'Stok Rendah' ELSE 'Tersedia' END AS status FROM produk ORDER BY stok, nama", conn);
+                using var gridCommand = new NpgsqlCommand("SELECT nama, harga, stok, satuan, CASE WHEN stok < 50 THEN 'Stok Rendah' ELSE 'Tersedia' END AS status FROM produk ORDER BY stok, nama", conn);
                 using var reader = gridCommand.ExecuteReader();
                 var table = new System.Data.DataTable();
                 table.Load(reader);

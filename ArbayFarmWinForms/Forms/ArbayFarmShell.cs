@@ -104,7 +104,7 @@ namespace ArbayFarmWinForms.Forms
 
             var main = new Panel { Dock = DockStyle.Fill, BackColor = Background };
             var topBar = new Panel { Dock = DockStyle.Top, Height = 44, BackColor = SoftGreen, Padding = new Padding(18, 0, 18, 0) };
-            var dbStatus = MakeLabel("●  Database lokal siap", 8.5F, FontStyle.Bold, Secondary);
+            var dbStatus = MakeLabel("●  PostgreSQL", 8.5F, FontStyle.Bold, Secondary);
             dbStatus.Dock = DockStyle.Left;
             dbStatus.TextAlign = ContentAlignment.MiddleLeft;
             var userStatus = MakeLabel($"{pengguna.Nama}   |   {pengguna.HakAkses()}", 8.5F, FontStyle.Bold, TextMuted);
