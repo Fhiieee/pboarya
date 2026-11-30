@@ -1,5 +1,6 @@
 ﻿
 using Microsoft.Data.Sqlite;
+using ArbayFarmWinForms.Services;
 
 namespace ArbayFarmWinForms
 {
@@ -37,7 +38,8 @@ namespace ArbayFarmWinForms
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     nama TEXT NOT NULL,
                     harga NUMERIC NOT NULL CHECK (harga >= 0),
-                    stok INTEGER NOT NULL CHECK (stok >= 0)
+                    stok INTEGER NOT NULL CHECK (stok >= 0),
+                    satuan TEXT NOT NULL DEFAULT 'butir'
                 );
 
                 CREATE TABLE IF NOT EXISTS pelanggan (
@@ -61,16 +63,83 @@ namespace ArbayFarmWinForms
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     transaksi_id INTEGER NOT NULL,
                     produk_id INTEGER NOT NULL,
+                    nama_produk TEXT NOT NULL DEFAULT '',
                     jumlah INTEGER NOT NULL CHECK (jumlah > 0),
                     harga_satuan NUMERIC NOT NULL CHECK (harga_satuan >= 0),
                     subtotal NUMERIC NOT NULL CHECK (subtotal >= 0),
+                    satuan TEXT NOT NULL DEFAULT 'butir',
                     FOREIGN KEY (transaksi_id) REFERENCES transaksi(id) ON DELETE CASCADE,
                     FOREIGN KEY (produk_id) REFERENCES produk(id)
                 );
 
-                INSERT OR IGNORE INTO pengguna (username, password, nama, peran)
-                VALUES ('admin', 'admin123', 'Administrator', 'Admin');";
+                ";
             command.ExecuteNonQuery();
+
+            using (var migration = connection.CreateCommand())
+            {
+                migration.CommandText = "PRAGMA table_info(produk)";
+                using var reader = migration.ExecuteReader();
+                var hasUnit = false;
+                while (reader.Read())
+                {
+                    if (reader["name"].ToString() == "satuan") hasUnit = true;
+                }
+
+                if (!hasUnit)
+                {
+                    reader.Close();
+                    migration.CommandText = "ALTER TABLE produk ADD COLUMN satuan TEXT NOT NULL DEFAULT 'butir'";
+                    migration.ExecuteNonQuery();
+                }
+            }
+
+            using (var migration = connection.CreateCommand())
+            {
+                migration.CommandText = "PRAGMA table_info(detail_transaksi)";
+                using var reader = migration.ExecuteReader();
+                var hasUnit = false;
+                while (reader.Read())
+                {
+                    if (reader["name"].ToString() == "satuan") hasUnit = true;
+                }
+
+                if (!hasUnit)
+                {
+                    reader.Close();
+                    migration.CommandText = "ALTER TABLE detail_transaksi ADD COLUMN satuan TEXT NOT NULL DEFAULT 'butir'";
+                    migration.ExecuteNonQuery();
+                }
+            }
+
+            using (var migration = connection.CreateCommand())
+            {
+                migration.CommandText = "PRAGMA table_info(detail_transaksi)";
+                using var reader = migration.ExecuteReader();
+                var hasProductName = false;
+                while (reader.Read())
+                {
+                    if (reader["name"].ToString() == "nama_produk") hasProductName = true;
+                }
+
+                if (!hasProductName)
+                {
+                    reader.Close();
+                    migration.CommandText = "ALTER TABLE detail_transaksi ADD COLUMN nama_produk TEXT NOT NULL DEFAULT ''";
+                    migration.ExecuteNonQuery();
+                }
+            }
+
+            using var seed = connection.CreateCommand();
+            seed.CommandText = @"
+                INSERT OR IGNORE INTO pengguna (username, password, nama, peran)
+                VALUES (@adminUsername, @adminPassword, 'Administrator', 'Admin');
+                INSERT OR IGNORE INTO pengguna (username, password, nama, peran)
+                VALUES (@cashierUsername, @cashierPassword, 'Kasir Arbay Farm', 'Kasir');";
+            seed.Parameters.AddWithValue("@adminUsername", "admin");
+            seed.Parameters.AddWithValue("@adminPassword", PasswordHasher.Hash("admin123"));
+            seed.Parameters.AddWithValue("@cashierUsername", "kasir");
+            seed.Parameters.AddWithValue("@cashierPassword", PasswordHasher.Hash("kasir123"));
+            seed.ExecuteNonQuery();
         }
 
         public static SqliteConnection GetConnection()

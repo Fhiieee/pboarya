@@ -1,4 +1,5 @@
-﻿using System.Data;
+﻿using System.ComponentModel;
+using System.Data;
 using ArbayFarmWinForms.Models;
 using ArbayFarmWinForms.Services;
 
@@ -9,10 +10,6 @@ namespace ArbayFarmWinForms.Forms
         private readonly Pengguna _pengguna;
         private Panel _pageContent = null!;
         private readonly LaporanService _service = new();
-        private readonly DataGridView _grid = ArbayFarmShell.CreateGrid();
-        private readonly DateTimePicker _tanggal = new();
-        private readonly ComboBox _periode = new();
-        private readonly Label _total = ArbayFarmShell.MakeLabel("Total penjualan: Rp 0", 13F, FontStyle.Bold, ArbayFarmShell.Secondary);
 
         public FormLaporan() : this(new Admin { Nama = "Admin", Username = "admin" }) { }
 
@@ -20,82 +17,158 @@ namespace ArbayFarmWinForms.Forms
         {
             _pengguna = pengguna;
             InitializeComponent();
-            Load += (_, _) => MuatLaporan();
+            ApplyReportTheme();
+            _pageContent = ArbayFarmShell.Build(this, _pengguna, "Laporan", reportContent);
+            UpdatePeriodControls();
+            _periode.SelectedIndexChanged += (_, _) =>
+            {
+                UpdatePeriodControls();
+                MuatLaporan();
+            };
+            reportShowButton.Click += (_, _) => MuatLaporan();
+            reportDetailsButton.Click += (_, _) => TampilkanDetailTransaksi();
+            _grid.CellDoubleClick += (_, e) =>
+            {
+                if (e.RowIndex >= 0) TampilkanDetailTransaksi();
+            };
+            Load += (_, _) =>
+            {
+                ArbayFarmShell.ConfigureHostedPage(this);
+                if (!IsDesignTime) MuatLaporan();
+            };
         }
 
-        private void BuildView(Panel content)
+        private bool IsDesignTime => DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime;
+
+        private void ApplyReportTheme()
         {
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            var heading = new Panel();
-            var title = ArbayFarmShell.MakeLabel("Laporan Penjualan", 19F, FontStyle.Bold, ArbayFarmShell.Primary);
-            title.SetBounds(0, 0, 600, 32);
-            var subtitle = ArbayFarmShell.MakeLabel("Tinjau transaksi berdasarkan periode harian atau bulanan.", 9F, FontStyle.Regular, ArbayFarmShell.TextMuted);
-            subtitle.SetBounds(2, 36, 700, 20);
-            heading.Controls.Add(title); heading.Controls.Add(subtitle);
-
-            var filters = new TableLayoutPanel { Dock = DockStyle.Fill, BackColor = ArbayFarmShell.Surface, Padding = new Padding(12, 8, 12, 8), ColumnCount = 5, RowCount = 1 };
-            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 64));
-            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
-            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 190));
-            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
-            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            filters.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            _periode.DropDownStyle = ComboBoxStyle.DropDownList;
-            _periode.Dock = DockStyle.Fill;
-            _periode.Items.AddRange(new object[] { "Harian", "Bulanan" });
-            _periode.SelectedIndex = 0;
-            _tanggal.Dock = DockStyle.Fill;
-            _tanggal.Format = DateTimePickerFormat.Short;
-            _periode.SelectedIndexChanged += (_, _) => MuatLaporan();
-            var show = new Button { Text = "Tampilkan Laporan", Dock = DockStyle.Fill, Margin = new Padding(4), BackColor = ArbayFarmShell.Primary, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8F, FontStyle.Bold) };
-            show.Click += (_, _) => MuatLaporan();
-            var periodLabel = ArbayFarmShell.MakeLabel("Periode:", 8.5F, FontStyle.Bold, ArbayFarmShell.TextMuted);
-            periodLabel.Dock = DockStyle.Fill;
-            periodLabel.TextAlign = ContentAlignment.MiddleLeft;
-            _total.AutoSize = false;
-            _total.Dock = DockStyle.Fill;
-            _total.AutoEllipsis = true;
-            _total.TextAlign = ContentAlignment.MiddleRight;
-            filters.Controls.Add(periodLabel, 0, 0);
-            filters.Controls.Add(_periode, 1, 0);
-            filters.Controls.Add(_tanggal, 2, 0);
-            filters.Controls.Add(show, 3, 0);
-            filters.Controls.Add(_total, 4, 0);
-
-            var report = new Panel { Dock = DockStyle.Fill, BackColor = ArbayFarmShell.Surface, Padding = new Padding(10) };
-            _grid.AutoGenerateColumns = false;
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "nomor_transaksi", DataPropertyName = "nomor_transaksi", HeaderText = "NO. TRANSAKSI" });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "tanggal", DataPropertyName = "tanggal", HeaderText = "TANGGAL" });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "pelanggan", DataPropertyName = "pelanggan", HeaderText = "PELANGGAN" });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "kasir", DataPropertyName = "kasir", HeaderText = "KASIR" });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "total", DataPropertyName = "total", HeaderText = "TOTAL", DefaultCellStyle = new DataGridViewCellStyle { Format = "'Rp' #,##0" } });
-            report.Controls.Add(_grid);
-            layout.Controls.Add(heading, 0, 0);
-            layout.Controls.Add(filters, 0, 1);
-            layout.Controls.Add(report, 0, 2);
-            content.Controls.Add(layout);
+            reportContent.BackColor = ArbayFarmShell.Background;
+            reportLayout.BackColor = ArbayFarmShell.Background;
+            reportFilters.BackColor = ArbayFarmShell.Surface;
+            reportPanel.BackColor = ArbayFarmShell.Surface;
+            reportTitle.ForeColor = ArbayFarmShell.Primary;
+            reportSubtitle.ForeColor = ArbayFarmShell.TextMuted;
+            reportPeriodLabel.ForeColor = ArbayFarmShell.TextMuted;
+            _total.ForeColor = ArbayFarmShell.Secondary;
+            reportShowButton.BackColor = ArbayFarmShell.Primary;
+            reportShowButton.ForeColor = Color.White;
+            _grid.BackgroundColor = ArbayFarmShell.Surface;
+            _grid.EnableHeadersVisualStyles = false;
+            _grid.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
+            {
+                BackColor = ArbayFarmShell.Primary,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 8F, FontStyle.Bold)
+            };
+            _grid.DefaultCellStyle = new DataGridViewCellStyle
+            {
+                Font = new Font("Segoe UI", 9F),
+                SelectionBackColor = Color.FromArgb(188, 239, 196),
+                SelectionForeColor = ArbayFarmShell.Primary
+            };
+            _grid.AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle { BackColor = ArbayFarmShell.SoftGreen };
         }
 
         private void MuatLaporan()
         {
             try
             {
-                var data = _periode.SelectedIndex == 1
-                    ? _service.GetLaporanBulanan(_tanggal.Value.Year, _tanggal.Value.Month)
-                    : _service.GetLaporanHarian(_tanggal.Value.Date);
+                DateTime tanggalAwal;
+                DateTime tanggalAkhir;
+                if (_periode.SelectedIndex == 1)
+                {
+                    tanggalAwal = new DateTime(_tanggalAwal.Value.Year, _tanggalAwal.Value.Month, 1);
+                    tanggalAkhir = tanggalAwal.AddMonths(1).AddDays(-1);
+                }
+                else
+                {
+                    tanggalAwal = _tanggalAwal.Value.Date;
+                    tanggalAkhir = _periode.SelectedIndex == 0 ? tanggalAwal : _tanggalAkhir.Value.Date;
+                }
+
+                if (tanggalAkhir < tanggalAwal)
+                {
+                    MessageBox.Show("Tanggal akhir tidak boleh lebih awal dari tanggal awal.", "Rentang tanggal tidak valid", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                var data = _service.GetLaporanRentang(tanggalAwal, tanggalAkhir);
                 _grid.DataSource = data;
-                if (_grid.Columns.Contains("nomor_transaksi")) _grid.Columns["nomor_transaksi"].HeaderText = "NO. TRANSAKSI";
-                if (_grid.Columns.Contains("tanggal")) _grid.Columns["tanggal"].HeaderText = "TANGGAL";
-                if (_grid.Columns.Contains("pelanggan")) _grid.Columns["pelanggan"].HeaderText = "PELANGGAN";
-                if (_grid.Columns.Contains("kasir")) _grid.Columns["kasir"].HeaderText = "KASIR";
-                if (_grid.Columns.Contains("total")) { _grid.Columns["total"].HeaderText = "TOTAL"; _grid.Columns["total"].DefaultCellStyle.Format = "'Rp' #,##0"; }
+                if (_grid.Columns["nomor_transaksi"] is { } transactionColumn) transactionColumn.HeaderText = "NO. TRANSAKSI";
+                if (_grid.Columns["tanggal"] is { } dateColumn) dateColumn.HeaderText = "TANGGAL";
+                if (_grid.Columns["pelanggan"] is { } customerColumn) customerColumn.HeaderText = "PELANGGAN";
+                if (_grid.Columns["kasir"] is { } cashierColumn) cashierColumn.HeaderText = "KASIR";
+                if (_grid.Columns["total"] is { } totalColumn)
+                {
+                    totalColumn.HeaderText = "TOTAL";
+                    totalColumn.DefaultCellStyle.Format = "'Rp' #,##0";
+                }
                 var totalPenjualan = data.Rows.Cast<DataRow>().Sum(row => row["total"] == DBNull.Value ? 0m : Convert.ToDecimal(row["total"]));
                 _total.Text = $"{data.Rows.Count} transaksi    ·    Total penjualan: Rp {totalPenjualan:N0}";
             }
             catch (Exception ex) { MessageBox.Show(ex.Message, "Gagal memuat laporan", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        }
+
+        private void UpdatePeriodControls()
+        {
+            reportStartLabel.Text = _periode.SelectedIndex switch
+            {
+                1 => "Bulan",
+                2 => "Dari",
+                _ => "Tanggal"
+            };
+            reportEndLabel.Enabled = _periode.SelectedIndex == 2;
+            _tanggalAkhir.Enabled = _periode.SelectedIndex == 2;
+        }
+
+        private void TampilkanDetailTransaksi()
+        {
+            if (_grid.CurrentRow?.DataBoundItem is not DataRowView row)
+            {
+                MessageBox.Show("Pilih transaksi yang ingin dilihat detailnya.", "Transaksi belum dipilih", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var transactionId = Convert.ToInt32(row["nomor_transaksi"]);
+            try
+            {
+                var detailGrid = new DataGridView
+                {
+                    Dock = DockStyle.Fill,
+                    ReadOnly = true,
+                    AllowUserToAddRows = false,
+                    AllowUserToDeleteRows = false,
+                    AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                    DataSource = _service.GetDetailTransaksi(transactionId)
+                };
+                if (detailGrid.Columns["produk"] is { } productColumn) productColumn.HeaderText = "PRODUK";
+                if (detailGrid.Columns["jumlah"] is { } quantityColumn) quantityColumn.HeaderText = "JUMLAH";
+                if (detailGrid.Columns["satuan"] is { } unitColumn) unitColumn.HeaderText = "SATUAN";
+                if (detailGrid.Columns["harga_satuan"] is { } unitPriceColumn)
+                {
+                    unitPriceColumn.HeaderText = "HARGA SATUAN";
+                    unitPriceColumn.DefaultCellStyle.Format = "'Rp' #,##0";
+                }
+                if (detailGrid.Columns["subtotal"] is { } subtotalColumn)
+                {
+                    subtotalColumn.HeaderText = "SUBTOTAL";
+                    subtotalColumn.DefaultCellStyle.Format = "'Rp' #,##0";
+                }
+
+                using var dialog = new Form
+                {
+                    Text = $"Detail Transaksi #{transactionId}",
+                    StartPosition = FormStartPosition.CenterParent,
+                    MinimumSize = new Size(640, 360),
+                    Size = new Size(760, 440),
+                    Controls = { detailGrid }
+                };
+                dialog.ShowDialog(this);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Gagal memuat detail transaksi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 }

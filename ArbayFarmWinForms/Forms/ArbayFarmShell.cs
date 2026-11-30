@@ -13,12 +13,14 @@ namespace ArbayFarmWinForms.Forms
 
         internal static Panel Build(Form form, Pengguna pengguna, string activePage)
         {
+            EnsurePageAccess(pengguna, activePage);
             form.SuspendLayout();
             form.Controls.Clear();
             form.Text = $"{activePage} - Arbay Farm POS";
             form.BackColor = Background;
             form.Font = new Font("Segoe UI", 9F);
             form.AutoScaleMode = AutoScaleMode.Dpi;
+            form.AutoScaleDimensions = new SizeF(96F, 96F);   // konsisten 100% DPI
             form.ClientSize = new Size(1264, 681);
             form.MinimumSize = new Size(1080, 650);
             form.StartPosition = FormStartPosition.CenterScreen;
@@ -57,7 +59,7 @@ namespace ArbayFarmWinForms.Forms
                 ("Transaksi Penjualan", "Transaksi"),
                 ("Data Pelanggan", "Pelanggan"),
                 ("Laporan Penjualan", "Laporan")
-            };
+            }.Where(item => HasAccessToPage(pengguna, item.Item2));
 
             var top = 124;
             foreach (var (caption, target) in nav)
@@ -126,6 +128,35 @@ namespace ArbayFarmWinForms.Forms
             return content;
         }
 
+        internal static Panel Build(Form form, Pengguna pengguna, string activePage, Panel contentRoot)
+        {
+            EnsurePageAccess(pengguna, activePage);
+            var parent = contentRoot.Parent;
+            parent?.SuspendLayout();
+            try
+            {
+                parent?.Controls.Remove(contentRoot);
+            }
+            finally
+            {
+                parent?.ResumeLayout(false);
+            }
+
+            var content = Build(form, pengguna, activePage);
+            content.SuspendLayout();
+            try
+            {
+                contentRoot.Dock = DockStyle.Fill;
+                content.Controls.Add(contentRoot);
+            }
+            finally
+            {
+                content.ResumeLayout(true);
+            }
+
+            return content;
+        }
+
         internal static Label MakeLabel(string text, float size, FontStyle style, Color color)
         {
             return new Label
@@ -187,6 +218,8 @@ namespace ArbayFarmWinForms.Forms
 
         internal static void Navigate(Form current, Pengguna pengguna, string page)
         {
+            EnsurePageAccess(pengguna, page);
+
             Form next = page switch
             {
                 "Dashboard" => new FormDashboard(pengguna),
@@ -198,21 +231,75 @@ namespace ArbayFarmWinForms.Forms
             };
 
             var host = current.Tag as Form ?? current;
-            next.Tag = host;
-            var pageControls = next.Controls.Cast<Control>().ToArray();
+            var content = FindPageContent(host);
+            if (content == null) return;
 
-            host.SuspendLayout();
-            next.SuspendLayout();
-            next.Controls.Clear();
-            host.Controls.Clear();
-            foreach (var control in pageControls)
+            // Bersihkan hanya isi panel konten, bukan seluruh host
+            foreach (Control c in content.Controls.Cast<Control>().ToArray())
             {
-                host.Controls.Add(control);
+                content.Controls.Remove(c);
+                c.Dispose();
             }
-            host.Text = next.Text;
+
+            // Tampilkan Form sebagai child, bukan pindahkan kontrolnya
+            next.TopLevel = false;
+            next.FormBorderStyle = FormBorderStyle.None;
+            next.Dock = DockStyle.Fill;
+            next.AutoScaleMode = AutoScaleMode.Dpi;
+            next.AutoScaleDimensions = new SizeF(96F, 96F);
+            next.Tag = host;
+            content.Controls.Add(next);
+            next.Show();
+
+            host.Text = $"{page} - Arbay Farm POS";
             host.WindowState = FormWindowState.Maximized;
-            next.ResumeLayout(false);
-            host.ResumeLayout(true);
+        }
+
+        private static void EnsurePageAccess(Pengguna pengguna, string page)
+        {
+            if (!HasAccessToPage(pengguna, page))
+            {
+                throw new UnauthorizedAccessException($"Role {pengguna.HakAkses()} tidak memiliki akses ke halaman {page}.");
+            }
+        }
+
+        private static bool HasAccessToPage(Pengguna pengguna, string page)
+        {
+            return pengguna.HakAkses() switch
+            {
+                "Admin" => true,
+                "Kasir" => page is "Dashboard" or "Transaksi",
+                var role => throw new InvalidOperationException($"Role tidak dikenal: {role}")
+            };
+        }
+
+        private static Panel? FindPageContent(Form host)
+        {
+            var found = host.Controls.Find("pageContent", true);
+            return found.Length > 0 ? found[0] as Panel : null;
+        }
+
+        internal static void ConfigureHostedPage(Form page)
+        {
+            if (page.TopLevel) return;
+
+            var content = FindPageContent(page);
+            if (content == null || content.Parent is not Panel main)
+            {
+                throw new InvalidOperationException("Shell halaman tidak memiliki panel pageContent yang valid.");
+            }
+
+            var sidebar = page.Controls.OfType<Panel>().FirstOrDefault(panel => panel.Dock == DockStyle.Left);
+            var topBar = main.Controls.OfType<Panel>().FirstOrDefault(panel => panel.Dock == DockStyle.Top);
+            if (sidebar == null || topBar == null)
+            {
+                throw new InvalidOperationException("Shell halaman tidak memiliki sidebar atau top bar yang valid.");
+            }
+
+            sidebar.Visible = false;
+            topBar.Visible = false;
+            main.Dock = DockStyle.Fill;
+            content.Padding = Padding.Empty;
         }
 
         internal static void Logout(Form current)

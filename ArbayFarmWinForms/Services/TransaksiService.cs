@@ -92,11 +92,11 @@ namespace ArbayFarmWinForms.Services
 
                             string queryDetail = @"
                                 INSERT INTO detail_transaksi
-                                (transaksi_id, produk_id, jumlah,
-                                 harga_satuan, subtotal)
+                                (transaksi_id, produk_id, nama_produk, jumlah,
+                                 harga_satuan, subtotal, satuan)
                                 VALUES
-                                (@transaksi_id, @produk_id, @jumlah,
-                                 @harga_satuan, @subtotal)";
+                                (@transaksi_id, @produk_id, @nama_produk, @jumlah,
+                                 @harga_satuan, @subtotal, @satuan)";
 
                             using (var cmd = new SqliteCommand(
                                 queryDetail, conn, (SqliteTransaction)transaction))
@@ -106,6 +106,7 @@ namespace ArbayFarmWinForms.Services
 
                                 cmd.Parameters.AddWithValue(
                                     "@produk_id", detail.ProdukId);
+                                cmd.Parameters.AddWithValue("@nama_produk", detail.NamaProduk);
 
                                 cmd.Parameters.AddWithValue(
                                     "@jumlah", detail.Jumlah);
@@ -115,6 +116,7 @@ namespace ArbayFarmWinForms.Services
 
                                 cmd.Parameters.AddWithValue(
                                     "@subtotal", detail.Subtotal);
+                                cmd.Parameters.AddWithValue("@satuan", detail.Satuan);
 
                                 cmd.ExecuteNonQuery();
                             }

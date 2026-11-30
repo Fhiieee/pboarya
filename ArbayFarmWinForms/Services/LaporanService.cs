@@ -45,6 +45,49 @@ namespace ArbayFarmWinForms.Services
             return data;
         }
 
+        public DataTable GetLaporanRentang(DateTime tanggalAwal, DateTime tanggalAkhir)
+        {
+            if (tanggalAkhir.Date < tanggalAwal.Date)
+            {
+                throw new ArgumentException("Tanggal akhir tidak boleh lebih awal dari tanggal awal.");
+            }
+
+            DataTable data = new DataTable();
+            using var conn = DatabaseHelper.GetConnection();
+            conn.Open();
+            using var cmd = new SqliteCommand(@"
+                SELECT t.id AS nomor_transaksi, t.tanggal, p.nama AS pelanggan,
+                       u.nama AS kasir, t.total
+                FROM transaksi t
+                LEFT JOIN pelanggan p ON t.pelanggan_id = p.id
+                JOIN pengguna u ON t.pengguna_id = u.id
+                WHERE t.tanggal >= @awal AND t.tanggal < @akhir
+                ORDER BY t.tanggal DESC", conn);
+            cmd.Parameters.AddWithValue("@awal", tanggalAwal.Date);
+            cmd.Parameters.AddWithValue("@akhir", tanggalAkhir.Date.AddDays(1));
+            using var reader = cmd.ExecuteReader();
+            data.Load(reader);
+            return data;
+        }
+
+        public DataTable GetDetailTransaksi(int transaksiId)
+        {
+            DataTable data = new DataTable();
+            using var conn = DatabaseHelper.GetConnection();
+            conn.Open();
+            using var cmd = new SqliteCommand(@"
+                SELECT COALESCE(NULLIF(d.nama_produk, ''), p.nama) AS produk,
+                       d.jumlah, d.satuan, d.harga_satuan, d.subtotal
+                FROM detail_transaksi d
+                LEFT JOIN produk p ON d.produk_id = p.id
+                WHERE d.transaksi_id = @transaksiId
+                ORDER BY d.id", conn);
+            cmd.Parameters.AddWithValue("@transaksiId", transaksiId);
+            using var reader = cmd.ExecuteReader();
+            data.Load(reader);
+            return data;
+        }
+
         // Mengambil laporan berdasarkan bulan
         public DataTable GetLaporanBulanan(int tahun, int bulan)
         {

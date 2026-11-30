@@ -75,6 +75,13 @@ namespace ArbayFarmWinForms.Forms
 
         private void FormProduk_Load(object? sender, EventArgs e)
         {
+            if (TopLevel == false)
+            {
+                panel1.Visible = false;
+                topBar.Visible = false;
+                mainPanel.Dock = DockStyle.Fill;
+            }
+
             lblNamaUser.Text = _pengguna.Nama;
             lblRole.Text = _pengguna.HakAkses();
             LoadProduk();
@@ -139,7 +146,7 @@ namespace ArbayFarmWinForms.Forms
         private void PerbaruiRingkasan()
         {
             _lblJumlahProduk.Text = $"{_daftarProduk.Count} item";
-            _lblTotalStok.Text = $"{_daftarProduk.Sum(produk => produk.Stok):N0} butir";
+            _lblTotalStok.Text = $"{_daftarProduk.Sum(produk => produk.Stok):N0} unit";
             _lblStokRendah.Text = $"{_daftarProduk.Count(produk => produk.Stok < 50)} produk";
         }
 
@@ -189,6 +196,8 @@ namespace ArbayFarmWinForms.Forms
             txtNamaProduk.Text = produk.Nama;
             nudHarga.Value = Batasi(produk.Harga, nudHarga.Minimum, nudHarga.Maximum);
             nudStok.Value = Batasi(produk.Stok, nudStok.Minimum, nudStok.Maximum);
+            cmbSatuan.SelectedItem = produk.Satuan;
+            if (cmbSatuan.SelectedIndex < 0) cmbSatuan.SelectedItem = "butir";
             _lblMode.Text = $"EDIT MODE: PRD-{produk.Id:000}";
             _lblMode.BackColor = Primary;
             TampilkanStatus($"Mode edit: PRD-{produk.Id:000}", "Rincian produk siap disunting.");
@@ -255,7 +264,7 @@ namespace ArbayFarmWinForms.Forms
                 produk.Stok = checked(produk.Stok + decimal.ToInt32(nudTambahStok.Value));
                 _produkService.Ubah(produk);
                 LoadProduk();
-                TampilkanStatus("Stok berhasil ditambahkan", $"Stok {produk.Nama} bertambah {nudTambahStok.Value:N0} butir.");
+                TampilkanStatus("Stok berhasil ditambahkan", $"Stok {produk.Nama} bertambah {nudTambahStok.Value:N0} {produk.Satuan}.");
             }
             catch (Exception ex) { TampilkanError("Gagal menambah stok", ex); }
         }
@@ -278,6 +287,7 @@ namespace ArbayFarmWinForms.Forms
             produk.Nama = txtNamaProduk.Text.Trim();
             produk.Harga = nudHarga.Value;
             produk.Stok = decimal.ToInt32(nudStok.Value);
+            produk.Satuan = cmbSatuan.SelectedItem?.ToString() ?? "butir";
             return true;
         }
 
@@ -287,6 +297,7 @@ namespace ArbayFarmWinForms.Forms
             txtNamaProduk.Clear();
             nudHarga.Value = 0;
             nudStok.Value = 0;
+            cmbSatuan.SelectedItem = "butir";
             dgvProduk.ClearSelection();
             dgvProduk.CurrentCell = null;
             _lblMode.Text = "MODE: TAMBAH BARU";
