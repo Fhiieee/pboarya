@@ -251,8 +251,30 @@ namespace ArbayFarmWinForms.Forms
             content.Controls.Add(next);
             next.Show();
 
+
             host.Text = $"{page} - Arbay Farm POS";
             host.WindowState = FormWindowState.Maximized;
+
+            // Memperbarui highlight menu aktif pada sidebar
+            var sidebar = host.Controls.OfType<Panel>()
+                .FirstOrDefault(panel => panel.Dock == DockStyle.Left);
+
+            if (sidebar != null)
+            {
+                foreach (var button in sidebar.Controls.OfType<Button>())
+                {
+                    if (button.Tag is string target)
+                    {
+                        bool isActive = target == page;
+
+                        button.BackColor = isActive ? Secondary : Primary;
+                        button.ForeColor = isActive
+                            ? Color.White
+                            : Color.FromArgb(190, 220, 195);
+                    }
+                }
+            }
+
         }
 
         private static void EnsurePageAccess(Pengguna pengguna, string page)
